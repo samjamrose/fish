@@ -1,5 +1,4 @@
 // Player XP/levels, daily login, daily missions and achievements.
-import { xpForLevel } from './economy.js';
 
 export function dayKey(now = Date.now()) {
   const d = new Date(now);
@@ -8,18 +7,6 @@ export function dayKey(now = Date.now()) {
 
 function prevDayKey(now) {
   return dayKey(now - 24 * 3600 * 1000);
-}
-
-/** Adds XP, returns number of level-ups. */
-export function addXp(state, amount) {
-  state.xp += amount;
-  let ups = 0;
-  while (state.xp >= xpForLevel(state.playerLevel)) {
-    state.xp -= xpForLevel(state.playerLevel);
-    state.playerLevel++;
-    ups++;
-  }
-  return ups;
 }
 
 // ---------- Daily login ----------
@@ -86,11 +73,11 @@ const tiers = (id, stat, label, list) => list.forEach(([n, pearls]) =>
   A.push({ id: `${id}_${n}`, stat, target: n, pearls, text: label(n) }));
 tiers('merge', 'merges', (n) => `Merge ${n} fish`, [[10, 3], [100, 5], [500, 10], [2000, 20], [10000, 40]]);
 tiers('catch', 'catches', (n) => `Catch ${n} fish`, [[5, 3], [50, 5], [250, 10], [1000, 25]]);
-tiers('highest', 'highest', (n) => `Discover a Lv ${n} fish`, [[5, 3], [10, 5], [15, 8], [20, 10], [25, 12], [30, 15], [35, 20], [40, 25], [45, 50]]);
+tiers('highest', 'highest', (n) => `Reach level ${n}`, [[5, 3], [10, 5], [15, 8], [20, 10], [25, 12], [30, 15], [35, 20], [40, 25], [45, 30], [50, 40], [55, 75]]);
 tiers('legend', 'legendary', (n) => `Land ${n} legendary catch${n > 1 ? 'es' : ''}`, [[1, 5], [10, 15], [50, 30]]);
 tiers('treasure', 'treasures', (n) => `Fish up ${n} treasures`, [[10, 5], [100, 15]]);
 tiers('upgrade', 'upgrades', (n) => `Buy ${n} upgrades`, [[10, 3], [50, 8], [150, 15], [300, 30]]);
-tiers('plevel', 'playerLevel', (n) => `Reach player level ${n}`, [[10, 5], [25, 10], [50, 25]]);
+tiers('ancient', 'highest', (n) => n === 40 ? 'Discover a prehistoric fish' : 'Discover a mythical creature', [[40, 20], [48, 40]]);
 tiers('buy', 'bought', (n) => `Buy ${n} fish`, [[50, 3], [500, 10]]);
 tiers('tap', 'taps', (n) => `Tap swimming fish ${n} times`, [[100, 3], [1000, 10]]);
 export const ACHIEVEMENTS = A;

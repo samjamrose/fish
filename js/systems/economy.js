@@ -42,18 +42,18 @@ export function computeMods(state, now = Date.now()) {
     biteWindow: 1.4 + 0.2 * L('rod_hook'),
     slipMult: Math.max(0.3, 1 - 0.08 * L('rod_hook')),
     autoHook: L('rod_auto') > 0,
-    doubleChance: 0.04 * L('rod_double'),
-    qualityBonus: L('rod_quality') * 0.5,
-    rareChance: (0.07 + 0.02 * L('rod_line') + 0.02 * L('bait_attract')) * (luck ? 2 : 1),
-    legendChance: (0.01 + 0.005 * L('bait_legend')) * (luck ? 2 : 1),
+    doubleChance: 0.02 * L('rod_double'),
+    qualityBonus: L('rod_quality') * 0.25,
+    rareChance: (0.02 + 0.003 * L('rod_line') + 0.003 * L('bait_attract')) * (luck ? 2 : 1),
+    legendChance: (0.004 + 0.001 * L('bait_legend')) * (luck ? 2 : 1),
     // bait
     biteMult: Math.max(0.25, 1 - 0.07 * L('bait_scent')) * (luck ? 0.6 : 1),
     treasureChance: 0.08 + 0.03 * L('bait_treasure'),
     instantBite: 0.06 * L('bait_frenzy'),
     // merging
     mergeSeconds: 2 + 2 * L('merge_bonus'),
-    xpMult: 1 + 0.2 * L('merge_xp'),
-    skipChance: 0.015 * L('merge_lucky'),
+    xpMult: 1 + 0.25 * L('merge_xp'), // level-up reward multiplier
+    skipChance: 0.005 * L('merge_lucky'),
     discount: Math.max(0.4, 1 - 0.04 * L('merge_discount')),
     echoChance: 0.015 * L('merge_echo'),
     pearlChance: 0.015 * L('merge_pearl'),
@@ -69,8 +69,15 @@ export function computeMods(state, now = Date.now()) {
   };
 }
 
+export const TIER_RANGES = [[1, 12], [13, 25], [26, 39], [40, 55]];
+
 export function tierIndex(level) {
-  return level <= 10 ? 0 : level <= 20 ? 1 : level <= 30 ? 2 : 3;
+  return level <= 12 ? 0 : level <= 25 ? 1 : level <= 39 ? 2 : 3;
+}
+
+/** Swim speed multiplier for a fish level: every level swims faster than the one before. */
+export function levelSpeed(level) {
+  return 1 + 0.045 * (level - 1);
 }
 
 // Income per second of a single swimming fish, before the school bonus / boosts.
@@ -78,14 +85,13 @@ export function fishIncome(level, mods) {
   return baseIncome(level) * mods.tierBonus[tierIndex(level)] * mods.incomeMult * mods.speedMult;
 }
 
-// Which fish are on the track: the best `capacity` fish on the board.
+// Which fish are on the track: the ones the player tapped to send swimming.
 export function swimmers(state, mods) {
   const list = [];
   for (let i = 0; i < mods.slots; i++) {
     const f = state.board[i];
-    if (f) list.push({ slot: i, fish: f });
+    if (f && f.swim) list.push({ slot: i, fish: f });
   }
-  list.sort((a, b) => b.fish.level - a.fish.level || a.slot - b.slot);
   return list.slice(0, mods.capacity);
 }
 
@@ -98,8 +104,10 @@ export function incomePerSecond(state, mods, { boosts = true } = {}) {
   return sum;
 }
 
+// The BUY button's fish improves by one level for every 5 player levels.
+export const BUY_TIER = 5;
 export function maxBuyLevel(state) {
-  return Math.max(1, Math.min(MAX_LEVEL - 4, state.highest - 3));
+  return Math.min(MAX_LEVEL - 1, 1 + Math.floor((state.highest - 1) / BUY_TIER));
 }
 
 export function fishPrice(state, level, mods) {
@@ -107,17 +115,9 @@ export function fishPrice(state, level, mods) {
   return Math.ceil(basePrice(level) * Math.pow(1.07, n) * mods.discount);
 }
 
-// The level the big BUY button buys: the highest buyable level that is still good value.
-export function recommendedBuyLevel(state, mods) {
-  const max = maxBuyLevel(state);
-  let best = max;
-  let bestRatio = Infinity;
-  for (let l = Math.max(1, max - 3); l <= max; l++) {
-    // Price per unit of income, accounting for merge value (2^l basis).
-    const ratio = fishPrice(state, l, mods) / Math.pow(2, l);
-    if (ratio < bestRatio * 0.92) { bestRatio = ratio; best = l; }
-  }
-  return best;
+// The level the big BUY button buys.
+export function recommendedBuyLevel(state) {
+  return maxBuyLevel(state);
 }
 
 export function upgradeLevel(state, id) {
@@ -137,7 +137,7 @@ export function upgradeInfo(state, id, now = Date.now()) {
 }
 
 export function spawnLevel(state, mods) {
-  return Math.max(1, Math.min(MAX_LEVEL - 1, maxBuyLevel(state) - 7 + mods.hatchBonus));
+  return Math.max(1, Math.min(state.highest, maxBuyLevel(state) + mods.hatchBonus));
 }
 
 export function xpForLevel(playerLevel) {

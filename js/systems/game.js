@@ -11,7 +11,7 @@ import {
 import { dropFish, placeFish, firstEmptySlot } from './merge.js';
 import { FishingSession } from './fishing.js';
 import {
-  addXp, claimDaily, ensureMissions, missionProgress, ACHIEVEMENTS, achievementValue, DAILY_REWARDS,
+  claimDaily, ensureMissions, missionProgress, ACHIEVEMENTS, achievementValue, DAILY_REWARDS,
 } from './progression.js';
 import { SaveSystem } from './save.js';
 
@@ -51,9 +51,36 @@ export class Game {
     const s = this.state;
     const first = !s.discovered.includes(level);
     if (first) s.discovered.push(level);
-    if (level > s.highest) s.highest = level;
+    const prev = s.highest;
+    if (level > s.highest) { s.highest = level; s.playerLevel = level; }
+    // Player level = best fish level. Each new level pays a reward.
+    for (let l = prev + 1; l <= s.highest && prev >= 1; l++) {
+      const pearls = 2 + Math.floor(l / 10);
+      const coins = Math.floor(Math.max(100, this.income * 60) * this.mods.xpMult);
+      s.pearls += pearls;
+      this.addCoins(coins);
+      const buyUp = (l - 1) % 5 === 0;
+      this.emit('levelUp', { level: l, pearls, coins, buyLevel: buyUp ? maxBuyLevel(s) : 0 });
+    }
     if (first) this.emit('discover', { level, source, fish: fishByLevel(level) });
     return first;
+  }
+
+  /** Tap a fish on the board: send it swimming, or call it back to the table. */
+  toggleSwim(slot) {
+    const f = this.state.board[slot];
+    if (!f || slot >= this.slots) return { ok: false, reason: 'empty' };
+    if (f.swim) {
+      delete f.swim;
+      this.refresh();
+      this.emit('swim', { slot, fish: f, swimming: false });
+      return { ok: true, swimming: false };
+    }
+    if (this.swimming.length >= this.mods.capacity) return { ok: false, reason: 'full' };
+    f.swim = true;
+    this.refresh();
+    this.emit('swim', { slot, fish: f, swimming: true });
+    return { ok: true, swimming: true };
   }
 
   /** Puts a fish on the board, or into the bucket when full. */
@@ -68,14 +95,7 @@ export class Game {
   }
 
   gainXp(amount) {
-    const ups = addXp(this.state, Math.round(amount * this.mods.xpMult));
-    for (let i = 0; i < ups; i++) {
-      const pearls = 3;
-      const coins = Math.max(100, Math.floor(this.income * 60));
-      this.state.pearls += pearls;
-      this.addCoins(coins);
-      this.emit('levelUp', { level: this.state.playerLevel - ups + i + 1, pearls, coins });
-    }
+    this.state.xp += amount;
   }
 
   addCoins(n) {

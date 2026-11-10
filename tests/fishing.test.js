@@ -8,14 +8,14 @@ import { makeGame } from './helpers.js';
 const run = (f, secs, holding = false, dt = 1 / 60) => { for (let t = 0; t < secs; t += dt) f.update(dt, holding); };
 
 test('catch table probabilities sum to 1', () => {
-  for (const H of [1, 5, 12, 30, 45]) {
+  for (const H of [1, 5, 12, 30, 55]) {
     const s = createState(0); s.highest = H;
     for (const bait of ['worm', 'shrimp', 'squid', 'golden']) {
       s.bait = bait;
       const t = catchTable(s, computeMods(s, 0));
       const sum = t.reduce((a, r) => a + r.p, 0);
       assert.ok(Math.abs(sum - 1) < 1e-9, `H${H} ${bait}: ${sum}`);
-      for (const r of t) if (r.kind === 'fish') assert.ok(r.level >= 1 && r.level <= 45);
+      for (const r of t) if (r.kind === 'fish') assert.ok(r.level >= 1 && r.level <= 55);
     }
   }
 });
@@ -31,19 +31,27 @@ test('rare-chance upgrades and squid bait increase rare odds', () => {
   assert.ok(rareP(s) > up);
 });
 
-test('legendary rolls can catch a fish above your best', () => {
-  const s = createState(0); s.highest = 10;
-  const c = rollCatch(s, computeMods(s, 0), () => 0.0001);
-  assert.equal(c.kind, 'fish');
-  assert.equal(c.level, 11);
-  assert.equal(c.tier, 'legend');
+test('catches never exceed your level, and higher levels catch better fish', () => {
+  for (const H of [1, 3, 10, 25, 55]) {
+    const s = createState(0); s.highest = H;
+    const mods = computeMods(s, 0);
+    let seed = 1;
+    const rng = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let i = 0; i < 2000; i++) { const c = rollCatch(s, mods, rng); if (c.kind === 'fish') assert.ok(c.level <= H && c.level >= 1, `H${H}: ${c.level}`); }
+    const top = rollCatch(s, mods, () => 0.0001);
+    assert.equal(top.level, H);
+    assert.equal(top.tier, 'legend');
+  }
+  const avg = (H) => { const s = createState(0); s.highest = H; return catchTable(s, computeMods(s, 0)).filter((r) => r.kind === 'fish').reduce((a, r) => a + r.p * r.level, 0); };
+  assert.ok(avg(30) > avg(20) && avg(20) > avg(10));
 });
 
-test('master angler raises the normal catch window', () => {
+test('master angler moves typical catches closer to your level', () => {
   const s = createState(0); s.highest = 20;
-  const a = catchWindow(s, computeMods(s, 0)).hi;
-  s.upgrades.rod_quality = 6;
-  assert.equal(catchWindow(s, computeMods(s, 0)).hi, a + 3);
+  const a = catchWindow(s, computeMods(s, 0)).mode;
+  s.upgrades.rod_quality = 4;
+  assert.equal(catchWindow(s, computeMods(s, 0)).mode, a - 1);
+  assert.equal(catchWindow(s, computeMods(s, 0)).hi, 20);
 });
 
 test('full fishing cycle: cast → wait → bite → hook → reel → caught', () => {

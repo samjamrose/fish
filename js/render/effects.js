@@ -51,7 +51,7 @@ export class Effects {
     this.rings.push({ x, y, color, radius, life: 0, max, width });
   }
 
-  text(x, y, str, { color = '#fff', size = 16, stroke = '#1b2a3a', life = 1.0, vy = -40, bold = true, icon = null } = {}) {
+  text(x, y, str, { color = '#fff', size = 16, stroke = 'rgba(0,0,0,0.6)', life = 1.0, vy = -40, bold = true, icon = null } = {}) {
     if (this.texts.length > 60) this.texts.shift();
     this.texts.push({ x, y, str, color, size, stroke, life: 0, max: life, vy, bold, icon });
   }
@@ -120,8 +120,8 @@ export class Effects {
       const k = t.life / t.max;
       const pop = k < 0.15 ? 0.6 + (k / 0.15) * 0.5 : k < 0.25 ? 1.1 - ((k - 0.15) / 0.1) * 0.1 : 1;
       ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
-      ctx.font = `${t.bold ? '900' : '700'} ${Math.round(t.size * pop)}px "Baloo 2", "Nunito", system-ui, sans-serif`;
-      ctx.lineWidth = Math.max(3, t.size * 0.22);
+      ctx.font = `${t.bold ? '900' : '700'} ${Math.round(t.size * pop)}px "Outfit", system-ui, sans-serif`;
+      ctx.lineWidth = Math.max(2.5, t.size * 0.18);
       ctx.lineJoin = 'round';
       ctx.strokeStyle = t.stroke;
       let x = t.x;

@@ -43,9 +43,9 @@ export class TrackPath {
   }
 
   /** Trace the path on a canvas context (inset by d; positive = inward). */
-  trace(ctx, d = 0) {
+  trace(ctx, d = 0, begin = true) {
     const x = this.x + d, y = this.y + d, w = this.w - 2 * d, h = this.h - 2 * d, r = Math.max(2, this.r - d);
-    ctx.beginPath();
+    if (begin) ctx.beginPath();
     ctx.moveTo(x + r, y);
     ctx.arcTo(x + w, y, x + w, y + h, r);
     ctx.arcTo(x + w, y + h, x, y + h, r);

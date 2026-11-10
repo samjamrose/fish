@@ -48,7 +48,9 @@ export function dropFish(state, from, to, slots, mods, rng = Math.random) {
     if (level < MAX_LEVEL && rng() < (mods ? mods.skipChance : 0)) { level++; skipped = true; }
     state.board[from] = null;
     state.board[to] = newFish(state, level);
-    return { type: 'merge', level, skipped, from, to };
+    // the merged fish keeps swimming if either parent was swimming
+    if (a.swim || b.swim) state.board[to].swim = true;
+    return { type: 'merge', level, skipped, from, to, swim: !!(a.swim || b.swim) };
   }
   state.board[to] = a;
   state.board[from] = b;

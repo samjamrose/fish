@@ -17,7 +17,7 @@ const scene = new Scene(document.getElementById('game'), game, audio, {
   fmt,
   onFirstInput: () => audio.unlock(),
   onLayout: () => ui && ui.positionFishButton(),
-  onSlotTap: (slot) => ui.slotInfo(slot),
+  onSlotTap: (slot) => ui.toggleSwim(slot),
   onPondPress: (down) => ui.pressFishing(down),
   onSell: (slot) => {
     const refund = game.sell(slot);

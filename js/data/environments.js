@@ -1,17 +1,24 @@
 // Visual themes for the pond. The first one is free; others unlock via upgrades.
+// ground: [base, base2, mottle1, mottle2, detail] · texture: grass | sand | rock
 export const ENVIRONMENTS = [
-  { id: 'lagoon', name: 'Sunny Lagoon', upgrade: null,
-    field: '#5cc85a', field2: '#4fb84f', border: '#3f9a44', water: '#3cc3f0', water2: '#1f9fd8', lane: '#9be7ff', sand: '#f3d98c', tile: '#7ad86a', tileEdge: '#45a646', accent: '#ffd23f', plant: '#2f8f3a' },
-  { id: 'reef', name: 'Coral Reef', upgrade: 'env_reef',
-    field: '#f2d48a', field2: '#e8c676', border: '#d1a95a', water: '#2fd3d8', water2: '#13a7bd', lane: '#a8fbff', sand: '#fff0c2', tile: '#ffe5a8', tileEdge: '#d9b061', accent: '#ff7a8a', plant: '#ff6f91' },
-  { id: 'kelp', name: 'Kelp Forest', upgrade: 'env_kelp',
-    field: '#3f8f6a', field2: '#367f5d', border: '#2a6a4b', water: '#2ba58c', water2: '#167a68', lane: '#8ff0d6', sand: '#c9c58a', tile: '#5aa982', tileEdge: '#2f7556', accent: '#c7f05a', plant: '#7ccf3c' },
-  { id: 'arctic', name: 'Arctic Waters', upgrade: 'env_arctic',
-    field: '#e6f4fb', field2: '#d6ecf7', border: '#a9cfe3', water: '#5ab0e8', water2: '#2f86c9', lane: '#d8f3ff', sand: '#ffffff', tile: '#f3fbff', tileEdge: '#9cc6de', accent: '#6fd3ff', plant: '#b6e4f7' },
-  { id: 'abyss', name: 'Deep Abyss', upgrade: 'env_abyss',
-    field: '#24305e', field2: '#1e2852', border: '#141b3d', water: '#2d4fb0', water2: '#1a2f7a', lane: '#6f8cff', sand: '#3b4a85', tile: '#34437a', tileEdge: '#1a2350', accent: '#4ff0d0', plant: '#4ff0d0' },
-  { id: 'volcano', name: 'Volcanic Vents', upgrade: 'env_volcano',
-    field: '#4a3536', field2: '#3f2c2d', border: '#2b1d1e', water: '#4a3f8a', water2: '#2e2766', lane: '#ff9a4a', sand: '#6d4c45', tile: '#5f4546', tileEdge: '#2e2021', accent: '#ffb02e', plant: '#ff7b2e' },
+  { id: 'lagoon', name: 'Meadow Lagoon', upgrade: null, texture: 'grass',
+    ground: ['#4f7a35', '#5d8a3c', 'rgb(70,108,44)', 'rgb(104,140,62)', 'rgb(132,160,80)'],
+    stone: ['#8c8a80', '#a29d90'], shallow: '#3f9fa8', deep: '#14566e', reed: '#5f7f35', field: '#567f38', water: '#2d7f94' },
+  { id: 'reef', name: 'Coral Reef', upgrade: 'env_reef', texture: 'sand',
+    ground: ['#d8c49a', '#e4d2a9', 'rgb(200,180,140)', 'rgb(232,220,188)', 'rgb(180,160,120)'],
+    stone: ['#c9b9a4', '#e0d2c0'], shallow: '#3fc6c4', deep: '#0f6f8c', reed: '#7c9a4a', field: '#dcc89e', water: '#24a1b0' },
+  { id: 'kelp', name: 'Kelp Forest', upgrade: 'env_kelp', texture: 'rock',
+    ground: ['#3c4a3a', '#46563f', 'rgb(52,70,48)', 'rgb(78,96,64)', 'rgb(98,110,80)'],
+    stone: ['#5d665a', '#727b6c'], shallow: '#3c8f7c', deep: '#123f3c', reed: '#6f8f2f', field: '#435240', water: '#226357' },
+  { id: 'arctic', name: 'Arctic Waters', upgrade: 'env_arctic', texture: 'sand',
+    ground: ['#dfe9ef', '#eef4f7', 'rgb(200,216,226)', 'rgb(248,252,255)', 'rgb(170,190,205)'],
+    stone: ['#9fb0bc', '#c3d0d9'], shallow: '#5fb0d6', deep: '#163f6a', reed: '#8aa0a8', field: '#e5eef3', water: '#3b84b5' },
+  { id: 'abyss', name: 'Deep Abyss', upgrade: 'env_abyss', texture: 'rock',
+    ground: ['#1d2433', '#252e40', 'rgb(30,38,56)', 'rgb(46,56,78)', 'rgb(70,90,120)'],
+    stone: ['#3a4458', '#4c5870'], shallow: '#2a5c9a', deep: '#071a3a', reed: '#3e8f8a', field: '#212a3b', water: '#163a70' },
+  { id: 'volcano', name: 'Volcanic Vents', upgrade: 'env_volcano', texture: 'rock',
+    ground: ['#2e2624', '#3a302c', 'rgb(40,32,30)', 'rgb(70,52,44)', 'rgb(150,70,30)'],
+    stone: ['#3f3735', '#57504c'], shallow: '#3f6f80', deep: '#10222c', reed: '#7a5a2a', field: '#342b28', water: '#24495a' },
 ];
 
 export const ENV_MAP = Object.fromEntries(ENVIRONMENTS.map((e) => [e.id, e]));

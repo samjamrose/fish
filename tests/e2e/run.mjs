@@ -69,6 +69,23 @@ await check('buy fish with the BUY button', async () => {
   assert.equal(s.n, 2);
 });
 
+await check('tap a fish to send it swimming (gray on the table), tap again to recall', async () => {
+  assert.equal(await G(() => window.__fish.game.swimming.length), 0, 'nobody swims until tapped');
+  const tapSlot = async (i) => { const p = await slotXY(i); await page.mouse.click(p.x, p.y); await page.waitForTimeout(150); };
+  await tapSlot(0);
+  assert.equal(await G(() => !!window.__fish.game.state.board[0].swim), true);
+  assert.equal(await G(() => window.__fish.game.swimming.length), 1);
+  await tapSlot(0);
+  assert.equal(await G(() => !!window.__fish.game.state.board[0].swim), false);
+  await page.waitForTimeout(500);
+  assert.equal(await G(() => window.__fish.scene.swimmers.size), 0, 'recalled fish leaves the track');
+  await tapSlot(0); await tapSlot(1);
+  assert.equal(await G(() => window.__fish.game.swimming.length), 2);
+  // swimming fish are drawn gray on the table
+  const px = await G(() => { const { scene } = window.__fish; const c = scene.graySprite(1, 60); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let colored = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && Math.max(Math.abs(d[i] - d[i + 1]), Math.abs(d[i + 1] - d[i + 2])) > 12) colored++; return colored; });
+  assert.equal(px, 0, 'gray sprite has no saturated pixels');
+});
+
 await check('fish swim around the oval continuously', async () => {
   const a = await G(() => [...window.__fish.scene.swimmers.values()].map((s) => ({ x: s.x, y: s.y, s: s.s })));
   assert.equal(a.length, 2);
@@ -105,6 +122,8 @@ await shot('02-discovery');
 await check('new species discovery popup appears', async () => {
   const t = await G(() => document.querySelector('#modal h3')?.textContent);
   assert.equal(t, 'Guppy');
+  assert.ok(await G(() => document.querySelector('#modal .lvl-reward')?.textContent.includes('LEVEL 2')), 'level-up reward shown');
+  assert.equal(await page.textContent('#plevel'), '2');
 });
 await closeModals();
 
@@ -211,7 +230,7 @@ await check('upgrade panel buys an income upgrade through the UI', async () => {
 await check('collection, shop and missions panels work', async () => {
   await page.click('[data-panel="collection"]'); await page.waitForTimeout(300);
   await shot('08-fishdex');
-  assert.equal(await page.$$eval('.card', (e) => e.length), 45);
+  assert.equal(await page.$$eval('.card', (e) => e.length), 55);
   await page.click('[data-tab="env"]');
   assert.equal(await page.$$eval('.env-card', (e) => e.length), 6);
   await page.click('.sheet-head [data-close]');
@@ -274,8 +293,15 @@ await check('settings toggles persist', async () => {
   await page.click('#modal [data-act="ok"]');
 });
 
+await check('higher level fish swim faster on the track', async () => {
+  await G(() => { const g = window.__fish.game; g.state.board[0] = { id: 900, level: 2, swim: true }; g.state.board[1] = { id: 901, level: 30, swim: true }; g.refresh(); });
+  await page.waitForTimeout(300);
+  const d = await G(() => new Promise((res) => { const sc = window.__fish.scene; const a0 = sc.swimmers.get(900).s, b0 = sc.swimmers.get(901).s; setTimeout(() => { const L = sc.layout.track.length; const da = (sc.swimmers.get(900).s - a0 + L) % L, db = (sc.swimmers.get(901).s - b0 + L) % L; res({ slow: da / sc.swimmers.get(900).speedVar, fast: db / sc.swimmers.get(901).speedVar }); }, 1000); }));
+  assert.ok(d.fast > d.slow * 1.8, JSON.stringify(d));
+});
+
 await check('frame rate stays smooth with a full track', async () => {
-  await G(() => { const g = window.__fish.game; for (let i = 0; i < 12; i++) g.state.board[i] = { id: 1000 + i, level: 1 + (i * 3) % 45 }; g.state.upgrades.aq_capacity = 10; g.refresh(); });
+  await G(() => { const g = window.__fish.game; for (let i = 0; i < 12; i++) g.state.board[i] = { id: 1000 + i, level: 1 + (i * 4) % 55, swim: i < 12 }; g.state.upgrades.aq_capacity = 10; g.refresh(); });
   const fps = await G(() => new Promise((res) => { let n = 0; const t0 = performance.now(); const f = () => { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else res(n / 2); }; requestAnimationFrame(f); }));
   console.log('   fps ~', fps);
   await shot('11-fulltrack');

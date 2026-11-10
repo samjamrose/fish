@@ -1,6 +1,6 @@
 // Inline SVG icons (original, simple shapes).
 const S = (body, vb = '0 0 24 24') => `<svg viewBox="${vb}" aria-hidden="true" class="ico">${body}</svg>`;
-const K = 'stroke="#1b2a3a" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"';
+const K = 'stroke="rgba(0,0,0,0.35)" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"';
 
 export const ICONS = {
   coin: S(`<circle cx="12" cy="12" r="9.5" fill="#ffd23f" ${K}/><circle cx="12" cy="12" r="6" fill="none" stroke="#c98a12" stroke-width="1.5"/><path d="M12 8.5v7M10 10.2c0-1 4-1 4 .3s-4 1-4 2.6 4 1.2 4 .1" fill="none" stroke="#a8650a" stroke-width="1.6" stroke-linecap="round"/>`),
@@ -10,9 +10,9 @@ export const ICONS = {
   book: S(`<path d="M4 5c3-1.5 5.5-1.5 8 .5 2.5-2 5-2 8-.5v14c-3-1.5-5.5-1.5-8 .5-2.5-2-5-2-8-.5z" fill="#4fc3f7" ${K}/><path d="M12 5.5v14" ${K}/><path d="M7 10.5c1 .8 2 .8 3 0-1-.8-2-.8-3 0zm2.9 0l1 -.8v1.6z" fill="#fff"/>`),
   shop: S(`<path d="M5 8h14l-1.2 12H6.2z" fill="#ff8a65" ${K}/><path d="M9 10V6.5a3 3 0 0 1 6 0V10" fill="none" ${K}/><path d="M9 14c1 1.5 5 1.5 6 0" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>`),
   target: S(`<circle cx="12" cy="12" r="9" fill="#ff5d73" ${K}/><circle cx="12" cy="12" r="5.6" fill="#fff" ${K}/><circle cx="12" cy="12" r="2.3" fill="#ff5d73" ${K}/>`),
-  rod: S(`<path d="M4 20L18 4" stroke="#1b2a3a" stroke-width="3.6" stroke-linecap="round"/><path d="M4 20L18 4" stroke="#c8a165" stroke-width="2" stroke-linecap="round"/><path d="M18 4c2 4 1.5 9 .5 12" fill="none" stroke="#fff" stroke-width="1.2"/><circle cx="18.6" cy="17.5" r="2" fill="#ff3d3d" ${K}/><circle cx="7" cy="17" r="2.2" fill="#dfe6ee" ${K}/>`),
-  bait: S(`<path d="M5 15c2-4 5-1 7-4s1-6 5-6" fill="none" stroke="#1b2a3a" stroke-width="5" stroke-linecap="round"/><path d="M5 15c2-4 5-1 7-4s1-6 5-6" fill="none" stroke="#ff8fb1" stroke-width="3" stroke-linecap="round"/><path d="M6 19a3 3 0 0 0 5 0" fill="none" ${K}/>`),
-  merge: S(`<path d="M5 5l6 7-6 7M19 5l-6 7 6 7" fill="none" stroke="#1b2a3a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 5l6 7-6 7M19 5l-6 7 6 7" fill="none" stroke="#b07cff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`),
+  rod: S(`<path d="M4 20L18 4" stroke="rgba(0,0,0,0.4)" stroke-width="3" stroke-linecap="round"/><path d="M4 20L18 4" stroke="#c8a165" stroke-width="2" stroke-linecap="round"/><path d="M18 4c2 4 1.5 9 .5 12" fill="none" stroke="#fff" stroke-width="1.2"/><circle cx="18.6" cy="17.5" r="2" fill="#ff3d3d" ${K}/><circle cx="7" cy="17" r="2.2" fill="#dfe6ee" ${K}/>`),
+  bait: S(`<path d="M5 15c2-4 5-1 7-4s1-6 5-6" fill="none" stroke="rgba(0,0,0,0.3)" stroke-width="4.4" stroke-linecap="round"/><path d="M5 15c2-4 5-1 7-4s1-6 5-6" fill="none" stroke="#ff8fb1" stroke-width="3" stroke-linecap="round"/><path d="M6 19a3 3 0 0 0 5 0" fill="none" ${K}/>`),
+  merge: S(`<path d="M5 5l6 7-6 7M19 5l-6 7 6 7" fill="none" stroke="rgba(0,0,0,0.3)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 5l6 7-6 7M19 5l-6 7 6 7" fill="none" stroke="#b07cff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`),
   tank: S(`<rect x="3" y="6" width="18" height="13" rx="3" fill="#4fc3f7" ${K}/><path d="M3 10c3-1.5 6 1.5 9 0s6-1.5 9 0" fill="none" stroke="#fff" stroke-width="1.4"/><path d="M8 15c1.5-1.5 3.5-1.5 5 0-1.5 1.5-3.5 1.5-5 0zm5 0l2-1.3v2.6z" fill="#ffb74d" ${K}/>`),
   bolt: S(`<path d="M13 2L5 14h6l-1 8 8-12h-6z" fill="#ffd23f" ${K}/>`),
   close: S(`<path d="M6 6l12 12M18 6L6 18" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>`),
@@ -25,7 +25,7 @@ export const ICONS = {
   music: S(`<path d="M9 17V6l10-2v11" fill="none" ${K}/><circle cx="6.5" cy="17.5" r="2.8" fill="#b07cff" ${K}/><circle cx="16.5" cy="15.5" r="2.8" fill="#b07cff" ${K}/>`),
   vibrate: S(`<rect x="8" y="3.5" width="8" height="17" rx="2" fill="#cfd8e3" ${K}/><path d="M4.5 8v8M19.5 8v8" ${K}/>`),
   star: S(`<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="#ffd23f" ${K}/>`),
-  fish: S(`<path d="M3 12c3-5 10-6 14-1l4-3v8l-4-3c-4 5-11 4-14-1z" fill="#ffb74d" ${K}/><circle cx="7.5" cy="11" r="1.3" fill="#1b2a3a"/>`),
+  fish: S(`<path d="M3 12c3-5 10-6 14-1l4-3v8l-4-3c-4 5-11 4-14-1z" fill="#ffb74d" ${K}/><circle cx="7.5" cy="11" r="1.3" fill="#13202c"/>`),
   globe: S(`<circle cx="12" cy="12" r="9" fill="#3ee0a1" ${K}/><path d="M7 7c3 1 2 4 5 4s2 4 0 6M15 4.5c-1 2 1 3 3 3" fill="none" stroke="#1b7a52" stroke-width="1.6"/>`),
   hand: S(`<path d="M9 21c-2-2-4-5-4-7 0-1.2 1.6-1.6 2.4-.5L9 15V5.5a1.5 1.5 0 0 1 3 0V11a1.5 1.5 0 0 1 3 0v1a1.5 1.5 0 0 1 3 0V17c0 2-1 3-2 4z" fill="#fff" ${K}/>`),
 };

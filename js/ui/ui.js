@@ -6,7 +6,7 @@ import { UPGRADES, CATEGORIES } from '../data/upgrades.js';
 import { ENVIRONMENTS } from '../data/environments.js';
 import { fishIconURL, drawFish } from '../render/fishArt.js';
 import {
-  upgradeInfo, fishIncome, maxBuyLevel, fishPrice, xpForLevel, BAITS,
+  upgradeInfo, fishIncome, maxBuyLevel, fishPrice, BAITS,
 } from '../systems/economy.js';
 import { catchTable } from '../systems/fishing.js';
 import {
@@ -91,7 +91,8 @@ export class UI {
       if (d.level === 1) return;
       this.queueModal(() => this.discoveryModal(d));
     });
-    g.on('levelUp', (d) => this.queueModal(() => this.levelUpModal(d)));
+    // A new level always comes with a new species: the discovery popup shows the level reward too.
+    g.on('levelUp', (d) => { (this.pendingLevel ||= {})[d.level] = d; this.bumpLevel(); });
     g.on('merge', (r) => {
       this.audio.play('merge', r.level);
       if (r.skipped) this.toast('Lucky merge! Skipped a level!');
@@ -126,8 +127,9 @@ export class UI {
     }
     $('ips').textContent = `+${fmt(g.income)}/s`;
     $('pearls').textContent = fmt(s.pearls);
-    $('plevel').textContent = s.playerLevel;
-    $('xpfill').style.width = `${Math.min(100, (s.xp / xpForLevel(s.playerLevel)) * 100)}%`;
+    $('plevel').textContent = s.highest;
+    // bar: progress through the current 5-level block (the BUY fish improves at the end of it)
+    $('xpfill').style.width = `${(((s.highest - 1) % 5) + 1) * 20}%`;
     this.updateBuy();
     this.updateFishButton();
   }
@@ -336,7 +338,7 @@ export class UI {
         <div class="row-ico"><span data-icon="${catIcon}" style="width:100%;height:100%">${icon(catIcon)}</span></div>
         <div class="row-main">
           <div class="row-title">${esc(u.name)} ${u.boost ? '' : `<small>Lv ${i.level}/${u.max}</small>`}</div>
-          <div class="row-desc">${esc(cur)}${nx ? ` · <span class="nx">${esc(nx)}</span>` : ''}${i.locked ? ` · Unlocks when you discover a Lv ${u.req} fish` : ''}</div>
+          <div class="row-desc">${esc(cur)}${nx ? ` · <span class="nx">${esc(nx)}</span>` : ''}${i.locked ? ` · Unlocks at level ${u.req}` : ''}</div>
           ${pips}
         </div>${btn}</div>`;
     }).join('');
@@ -372,7 +374,7 @@ export class UI {
     const s = g.state;
     const max = maxBuyLevel(s);
     const full = g.buyInfo().full;
-    let html = `<p class="note">Buy any fish up to Lv ${max}. Discover better fish to unlock more.${full ? ' <b>Your board is full.</b>' : ''}</p>`;
+    let html = `<p class="note">The shop sells fish up to Lv ${max}. It improves every 5 levels (next at level ${g.state.highest + (5 - ((g.state.highest - 1) % 5))}).${full ? ' <b>Your board is full.</b>' : ''}</p>`;
     for (let l = max; l >= 1; l--) {
       const f = fishByLevel(l);
       const price = fishPrice(s, l, g.mods);
@@ -555,14 +557,20 @@ export class UI {
     sc.fx.confetti(sc.W / 2, sc.H * 0.35, rare ? 70 : 35);
     if (rare) { sc.fx.flash = 0.8; }
     const how = { merge: 'by merging', catch: 'while fishing', buy: 'in the shop', spawn: 'from the hatchery', echo: 'from a merge echo', daily: 'as a reward', bucket: '' }[d.source] || '';
+    const lv = this.pendingLevel && this.pendingLevel[f.level];
+    if (lv) delete this.pendingLevel[f.level];
+    const lvHTML = lv ? `<div class="lvl-reward"><b>LEVEL ${lv.level}</b><span>${pearlHTML}+${lv.pearls}</span><span>${coinHTML}+${fmt(lv.coins)}</span></div>${lv.buyLevel ? `<p class="note-good">The BUY fish is now Lv ${lv.buyLevel} ${esc(fishByLevel(lv.buyLevel).name)}!</p>` : ''}` : '';
+    if (lv) this.audio.play('levelup');
+    const kind = f.rarity === 'ancient' ? 'PREHISTORIC DISCOVERY!' : f.rarity === 'mythic' ? 'MYTHICAL CREATURE!' : rare ? 'RARE DISCOVERY!' : 'NEW FISH!';
     this.showModal(`<div class="rays" style="${rare ? '' : 'opacity:.5'}"></div><div class="stack">
-      <p style="margin:0;font-weight:800;color:${R.color};letter-spacing:1px">${rare ? 'RARE DISCOVERY!' : 'NEW FISH!'}</p>
+      <p style="margin:0;font-weight:700;color:${R.color};letter-spacing:1.5px;font-size:13px">${kind}</p>
       <h3>${esc(f.name)}</h3>
       <canvas class="big-fish" id="bigFish" width="400" height="320"></canvas>
       <span class="rar" style="background:${R.color};font-size:13px">${R.name} · Lv ${f.level}</span>
       <p>${esc(f.blurb)} ${how ? `Found ${how}.` : ''}</p>
+      ${lvHTML}
       <div class="kv"><div><small>Income</small>${fmt(fishIncome(f.level, this.game.mods))}/s</div><div><small>Fishdex</small>${this.game.state.discovered.length}/${MAX_LEVEL}</div></div>
-      <div class="btns"><button class="btn big" data-act="ok">Awesome!</button></div></div>`);
+      <div class="btns"><button class="btn big" data-act="ok">${lv ? 'Collect' : 'Awesome!'}</button></div></div>`);
     this.animateBigFish(f.level);
   }
 
@@ -587,16 +595,6 @@ export class UI {
       };
       requestAnimationFrame(loop);
     }
-  }
-
-  levelUpModal(d) {
-    this.audio.play('levelup');
-    const sc = this.scene;
-    sc.fx.confetti(sc.W / 2, sc.H * 0.3, 40);
-    this.showModal(`<div class="rays"></div><div class="stack"><p style="margin:0;font-weight:800;color:#ff9f43">LEVEL UP!</p>
-      <h3>Level ${d.level}</h3>
-      <div class="reward-line">${pearlHTML}+${d.pearls}</div><div class="reward-line" style="font-size:20px">${coinHTML}+${fmt(d.coins)}</div>
-      <div class="btns"><button class="btn big" data-act="ok">Collect</button></div></div>`);
   }
 
   rewardModal(title, r) {
@@ -658,20 +656,38 @@ export class UI {
     this.queueModal(() => { this.showModal(html); if (known) this.animateBigFish(level); });
   }
 
-  slotInfo(slot) {
-    const f = this.game.state.board[slot];
+  /** Tap a fish on the table: it jumps into the track to swim, or comes back. */
+  toggleSwim(slot) {
+    const g = this.game;
+    const f = g.state.board[slot];
     if (!f) return;
     const fish = fishByLevel(f.level);
-    const swimming = this.game.swimming.some((s) => s.fish.id === f.id);
-    this.toast(`Lv ${f.level} ${fish.name} · ${fmt(fishIncome(f.level, this.game.mods))}/s${swimming ? ' · swimming' : ' · resting (track full)'}`);
-    this.audio.play('click');
+    const r = g.toggleSwim(slot);
+    if (r.ok && r.swimming) {
+      this.audio.play('splash');
+      this.toast(`${fish.name} is swimming · +${fmt(fishIncome(f.level, g.mods))}/s`);
+      if (this.tutorial) this.tutorial.event('swim');
+    } else if (r.ok) {
+      this.audio.play('pop');
+      this.toast(`${fish.name} is back on the table`);
+    } else if (r.reason === 'full') {
+      this.audio.play('error');
+      this.toast(`The track is full (${g.mods.capacity}). Tap a gray fish to bring it back first.`, 2800);
+    }
+  }
+
+  bumpLevel() {
+    const el = $('lvlBtn');
+    el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
   }
 
   showPlayerLevel() {
     const s = this.game.state;
     const st = s.stats;
-    this.queueModal(() => this.showModal(`<div class="stack"><h3>Level ${s.playerLevel}</h3>
-      <p>${Math.floor(s.xp)}/${xpForLevel(s.playerLevel)} XP to the next level. Merge, catch, buy and upgrade to earn XP.</p>
+    const nextBuy = s.highest + (5 - ((s.highest - 1) % 5));
+    this.queueModal(() => this.showModal(`<div class="stack"><h3>Level ${s.highest}</h3>
+      <p>Your level is your best fish: <b>${esc(fishByLevel(s.highest).name)}</b>. Merge or catch a Lv ${Math.min(MAX_LEVEL, s.highest + 1)} fish to level up.</p>
+      <p>You can catch fish up to Lv ${s.highest} — the higher your level, the better your catches. The BUY fish is Lv ${maxBuyLevel(s)}${s.highest < MAX_LEVEL ? ` and improves at level ${nextBuy}` : ''}.</p>
       <div class="kv"><div><small>Merges</small>${fmt(st.merges)}</div><div><small>Fish caught</small>${fmt(st.catches)}</div>
       <div><small>Fish bought</small>${fmt(st.bought)}</div><div><small>Upgrades</small>${fmt(st.upgrades)}</div>
       <div><small>Coins earned</small>${fmt(st.earned)}</div><div><small>Best fish</small>Lv ${s.highest}</div></div>
@@ -684,7 +700,7 @@ export class UI {
     this.queueModal(() => this.showModal(`<div class="stack"><h3>Settings</h3><div style="margin:10px 0">
       ${row('sound', 'sound', 'Sound effects')}${row('music', 'music', 'Music')}${row('vibrate', 'vibrate', 'Vibration')}</div>
       <div class="btns"><button class="btn blue" data-act="tutorial">Replay tutorial</button><button class="btn" data-act="save">Save now</button></div>
-      <div class="btns"><button class="btn off" style="background:linear-gradient(180deg,#ff8a9b,#ff5d73)" data-act="reset">Reset progress</button></div>
+      <div class="btns"><button class="btn danger" data-act="reset">Reset progress</button></div>
       <p style="font-size:12px;margin-top:10px">Progress saves automatically on this device.</p>
       <div class="btns"><button class="btn big" data-act="ok">Done</button></div></div>`, {
       toggle: (b) => {
@@ -700,7 +716,7 @@ export class UI {
       tutorial: () => { if (this.tutorial) this.tutorial.start(true); },
       reset: () => {
         this.queueModal(() => this.showModal(`<div class="stack"><h3>Reset everything?</h3><p>All fish, coins, upgrades and progress will be erased. This cannot be undone.</p>
-          <div class="btns"><button class="btn" data-act="ok">Cancel</button><button class="btn" style="background:linear-gradient(180deg,#ff8a9b,#ff5d73)" data-act="yes">Reset</button></div></div>`, {
+          <div class="btns"><button class="btn" data-act="ok">Cancel</button><button class="btn danger" data-act="yes">Reset</button></div></div>`, {
           yes: () => { this.game.reset(); this.toast('Progress reset. Have fun!'); if (this.tutorial) this.tutorial.start(true); },
         }));
       },

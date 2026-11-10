@@ -8,9 +8,11 @@ import { dropFish } from '../js/systems/merge.js';
 import { makeGame, MemStorage } from './helpers.js';
 import { Game } from '../js/systems/game.js';
 
-test('has 45 unique species and 40+ upgrades', () => {
-  assert.equal(FISH.length, 45);
-  assert.equal(new Set(FISH.map((f) => f.id)).size, 45);
+test('has 55 unique species and 40+ upgrades', () => {
+  assert.equal(FISH.length, 55);
+  assert.equal(new Set(FISH.map((f) => f.id)).size, 55);
+  assert.ok(FISH.filter((f) => f.rarity === 'ancient').length >= 8);
+  assert.ok(FISH.filter((f) => f.rarity === 'mythic').length >= 8);
   assert.ok(UPGRADES.length >= 40, `upgrades: ${UPGRADES.length}`);
   assert.equal(new Set(UPGRADES.map((u) => u.id)).size, UPGRADES.length);
 });
@@ -82,30 +84,58 @@ test('merging via game discovers new species and pays reward', () => {
 
 test('passive income equals sum of swimming fish incomes', () => {
   const { game } = makeGame({ fresh: true });
-  game.state.board[0] = { id: 1, level: 1 };
-  game.state.board[1] = { id: 2, level: 4 };
+  game.state.board[0] = { id: 1, level: 1, swim: true };
+  game.state.board[1] = { id: 2, level: 4, swim: true };
+  game.state.board[2] = { id: 3, level: 9 };
   game.refresh();
-  assert.ok(Math.abs(game.income - (baseIncome(1) + baseIncome(4))) < 1e-9);
+  assert.ok(Math.abs(game.income - (baseIncome(1) + baseIncome(4))) < 1e-9, 'resting fish earn nothing');
   const c = game.state.coins;
   game.tick(1);
   assert.ok(Math.abs(game.state.coins - c - game.income) < 1e-6);
 });
 
-test('track capacity limits swimmers to best fish', () => {
+test('player chooses who swims: tap to send, tap again to recall, capacity enforced', () => {
+  const { game } = makeGame({ fresh: true });
+  for (let i = 0; i < 10; i++) game.state.board[i] = { id: i + 1, level: i + 1 };
+  game.refresh();
+  assert.equal(game.swimming.length, 0);
+  for (let i = 0; i < 6; i++) assert.ok(game.toggleSwim(i).ok);
+  assert.equal(game.swimming.length, 6);
+  assert.equal(game.toggleSwim(7).reason, 'full');
+  assert.equal(game.toggleSwim(2).swimming, false);
+  assert.ok(!game.state.board[2].swim);
+  assert.ok(game.toggleSwim(7).ok);
+  assert.deepEqual(swimmers(game.state, game.mods).map((x) => x.slot), [0, 1, 3, 4, 5, 7]);
+  game.state.upgrades.aq_capacity = 2; game.refresh();
+  assert.ok(game.toggleSwim(8).ok);
+});
+
+test('merging keeps the result swimming if a parent swam', () => {
+  const { game } = makeGame({ fresh: true });
+  game.state.board[0] = { id: 1, level: 3, swim: true };
+  game.state.board[1] = { id: 2, level: 3 };
+  game.refresh();
+  game.drop(1, 0);
+  assert.equal(game.state.board[0].level, 4);
+  assert.ok(game.state.board[0].swim);
+  assert.equal(game.swimming.length, 1);
+});
+
+test('higher level fish swim faster', async () => {
+  const { levelSpeed } = await import('../js/systems/economy.js');
+  for (let l = 2; l <= 55; l++) assert.ok(levelSpeed(l) > levelSpeed(l - 1));
+});
+
+test('buy button fish improves every 5 levels', async () => {
+  const { maxBuyLevel } = await import('../js/systems/economy.js');
   const s = createState(0);
-  for (let i = 0; i < 10; i++) s.board[i] = { id: i + 1, level: i + 1 };
-  const mods = computeMods(s, 0);
-  const sw = swimmers(s, mods);
-  assert.equal(sw.length, 6);
-  assert.equal(sw[0].fish.level, 10);
-  assert.equal(sw[5].fish.level, 5);
-  s.upgrades.aq_capacity = 2;
-  assert.equal(swimmers(s, computeMods(s, 0)).length, 8);
+  const at = (h) => { s.highest = h; return maxBuyLevel(s); };
+  assert.equal(at(1), 1); assert.equal(at(5), 1); assert.equal(at(6), 2); assert.equal(at(10), 2); assert.equal(at(11), 3); assert.equal(at(55), 11);
 });
 
 test('income upgrades increase income', () => {
   const s = createState(0);
-  s.board[0] = { id: 1, level: 5 };
+  s.board[0] = { id: 1, level: 5, swim: true };
   const base = incomePerSecond(s, computeMods(s, 0));
   s.upgrades.nutrients = 3;
   const up = incomePerSecond(s, computeMods(s, 0));
@@ -143,7 +173,7 @@ test('locked and maxed upgrades cannot be bought', () => {
 
 test('boosts multiply income and expire', () => {
   const { game, clock } = makeGame({ fresh: true });
-  game.state.board[0] = { id: 1, level: 3 };
+  game.state.board[0] = { id: 1, level: 3, swim: true };
   game.state.pearls = 100;
   game.refresh();
   const base = game.income;
@@ -192,7 +222,7 @@ test('corrupt saves fall back safely', () => {
 test('offline earnings are capped and rate-limited', () => {
   const storage = new MemStorage();
   const { game, clock } = makeGame({ storage, fresh: true });
-  game.state.board[0] = { id: 1, level: 5 };
+  game.state.board[0] = { id: 1, level: 5, swim: true };
   game.refresh();
   const ips = game.income;
   game.save();
@@ -233,13 +263,25 @@ test('daily rewards, missions and achievements pay out once', async () => {
   assert.equal(game.claimAchievement('merge_10'), false);
 });
 
-test('player levels up from XP and earns rewards', () => {
+test('player level is the best fish level and each new level pays a reward', () => {
   const { game } = makeGame({ fresh: true });
-  let ups = 0;
-  game.on('levelUp', () => ups++);
-  game.gainXp(500);
-  assert.ok(ups >= 2);
-  assert.equal(game.state.playerLevel, 1 + ups);
+  const ups = [];
+  game.on('levelUp', (d) => ups.push(d));
+  const p0 = game.state.pearls;
+  game.state.board[0] = { id: 1, level: 5 }; game.state.board[1] = { id: 2, level: 5 };
+  game.state.highest = 5;
+  game.drop(0, 1);
+  assert.equal(game.state.highest, 6);
+  assert.equal(game.state.playerLevel, 6);
+  assert.equal(ups.length, 1);
+  assert.equal(ups[0].buyLevel, 2, 'level 6 upgrades the buy fish');
+  assert.ok(game.state.pearls > p0);
+});
+
+test('old saves are migrated: best fish keep swimming', () => {
+  const s = normalizeState({ version: 1, board: [{ id: 1, level: 2 }, { id: 2, level: 7 }] }, 0);
+  assert.ok(s.board[0].swim && s.board[1].swim);
+  assert.equal(s.version, 2);
 });
 
 test('free fish spawner delivers fish over time', () => {

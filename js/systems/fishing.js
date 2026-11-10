@@ -1,12 +1,17 @@
 // Fishing: catch table + the cast/wait/bite/reel state machine. No rendering here.
-import { MAX_LEVEL, catchWeight } from '../data/fish.js';
 import { BAITS } from './economy.js';
 
+// Catches are always between (level - 16) and your current level. The higher your
+// level, the better the fish you catch. The usual catch sits a few levels below your
+// level; rod upgrades, bait and luck move it closer to the top.
+const SPAN = 16;
+
 export function catchWindow(state, mods) {
-  const H = state.highest;
-  const hi = Math.max(1, Math.min(MAX_LEVEL, Math.floor(H - 3 + mods.qualityBonus)));
-  const lo = Math.max(1, Math.min(hi, H - 7));
-  return { lo, hi, H };
+  const H = Math.max(1, state.highest);
+  const lo = Math.max(1, H - SPAN);
+  // levels below H of a typical catch: grows slowly with level so late levels take longer
+  const mode = Math.max(0, 1 + Math.floor(H / 4) - mods.qualityBonus);
+  return { lo, hi: H, H, mode };
 }
 
 export function rollChances(state, mods) {
@@ -28,18 +33,27 @@ function weighted(levels, weightFn, rng) {
 const range = (a, b) => { const out = []; for (let i = a; i <= b; i++) out.push(i); return out; };
 
 function normalLevels(state, mods) {
-  const { lo, hi } = catchWindow(state, mods);
-  return { levels: range(lo, hi), w: (l) => catchWeight(l) * Math.pow(0.8, hi - l) };
+  const { lo, hi, mode } = catchWindow(state, mods);
+  return { levels: range(lo, hi), w: (l) => Math.pow(0.35, Math.abs(hi - l - mode)) };
 }
 
+// "Rare" bites are near the top: one or two levels below yours.
 function rareLevels(state) {
-  const H = state.highest;
-  return range(Math.max(1, H - 2), H);
+  const H = Math.max(1, state.highest);
+  return range(Math.max(1, H - 2), Math.max(1, H - 1));
+}
+const rareWeight = (H) => (l) => (l === H - 1 ? 0.4 : 0.6);
+
+/** Fight strength: fish close to your level fight harder. */
+export function fishPower(state, level) {
+  const d = Math.max(0, state.highest - level);
+  return Math.max(0.55, Math.min(1.6, 1.6 - 0.15 * d));
 }
 
 /** Full probability table for the UI: [{ kind, level?, p }] */
 export function catchTable(state, mods) {
   const c = rollChances(state, mods);
+  const H = Math.max(1, state.highest);
   const out = [];
   const add = (level, p) => {
     const e = out.find((o) => o.level === level);
@@ -48,32 +62,23 @@ export function catchTable(state, mods) {
   const n = normalLevels(state, mods);
   const nt = n.levels.reduce((a, l) => a + n.w(l), 0);
   for (const l of n.levels) add(l, c.normal * n.w(l) / nt);
-  const rl = rareLevels(state);
-  const rt = rl.reduce((a, l) => a + catchWeight(l), 0);
-  for (const l of rl) add(l, c.rare * catchWeight(l) / rt);
-  const leg = Math.min(MAX_LEVEL, state.highest + 1);
-  if (state.bait === 'golden' && state.highest + 2 <= MAX_LEVEL) {
-    add(leg, c.legend * 0.75); add(state.highest + 2, c.legend * 0.25);
-  } else add(leg, c.legend);
+  for (const l of rareLevels(state)) add(l, c.rare * (rareLevels(state).length === 1 ? 1 : rareWeight(H)(l)));
+  add(H, c.legend);
   out.sort((a, b) => a.level - b.level);
   out.push({ kind: 'treasure', p: c.treasure });
   return out;
 }
 
-/** Decide what bit the hook. */
+/** Decide what bit the hook. Never above the player's level. */
 export function rollCatch(state, mods, rng = Math.random) {
   const c = rollChances(state, mods);
-  const H = state.highest;
+  const H = Math.max(1, state.highest);
   let r = rng();
-  if (r < c.legend) {
-    let level = Math.min(MAX_LEVEL, H + 1);
-    if (state.bait === 'golden' && rng() < 0.25) level = Math.min(MAX_LEVEL, H + 2);
-    return { kind: 'fish', level, tier: 'legend', power: 1.6 };
-  }
+  if (r < c.legend) return { kind: 'fish', level: H, tier: 'legend', power: fishPower(state, H) };
   r -= c.legend;
   if (r < c.rare) {
-    const level = weighted(rareLevels(state), catchWeight, rng);
-    return { kind: 'fish', level, tier: 'rare', power: 1.15 + 0.1 * (level - H + 2) };
+    const level = weighted(rareLevels(state), rareWeight(H), rng);
+    return { kind: 'fish', level, tier: 'rare', power: fishPower(state, level) };
   }
   r -= c.rare;
   if (r < c.treasure) {
@@ -84,7 +89,7 @@ export function rollCatch(state, mods, rng = Math.random) {
   }
   const n = normalLevels(state, mods);
   const level = weighted(n.levels, n.w, rng);
-  return { kind: 'fish', level, tier: 'normal', power: 0.55 + 0.08 * (level - n.levels[0]) };
+  return { kind: 'fish', level, tier: level >= H - 1 ? 'rare' : 'normal', power: fishPower(state, level) };
 }
 
 export const PHASE = { IDLE: 'idle', CAST: 'cast', WAIT: 'wait', BITE: 'bite', REEL: 'reel', RESULT: 'result' };
