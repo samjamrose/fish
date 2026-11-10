@@ -5,19 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fish Art Gallery</title>
 <style>
-  :root { --bg: #0d3550; --card: #15496b; --text: #eaf6ff; --muted: #9cc3dc; }
+  :root { --bg: #0d3550; --card: #1b5a80; --text: #eaf6ff; --muted: #9cc3dc; --cw: 160px; --ch: 128px; }
   body { margin: 0; padding: 16px; background: linear-gradient(#0f4a6e, #0a2a40); color: var(--text); font: 13px/1.3 system-ui, sans-serif; min-height: 100vh; }
   h1 { font-size: 18px; margin: 0 0 8px; }
   h2 { font-size: 14px; margin: 18px 0 8px; color: var(--muted); }
   .controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
-  .card { background: var(--card); border-radius: 12px; padding: 6px; text-align: center; }
-  .card canvas { width: 160px; height: 128px; display: block; margin: 0 auto; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(var(--cw) + 12px), 1fr)); gap: 10px; }
+  .card { background: radial-gradient(circle at 50% 40%, #2a7aa8, var(--card)); border-radius: 12px; padding: 6px; text-align: center; }
+  .card canvas { width: var(--cw); height: var(--ch); display: block; margin: 0 auto; }
   .card.box canvas { outline: 1px dashed rgba(255,255,255,0.35); }
   .name { font-weight: 600; }
   .lvl { color: var(--muted); font-size: 11px; }
   .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .row .cell { background: var(--card); border-radius: 8px; padding: 4px; text-align: center; font-size: 10px; color: var(--muted); }
+  .row.sand .cell { background: #c8b07a; color: #5a4a2a; }
+  .row.grass .cell { background: #5a9a4a; color: #20401a; }
 </style>
 </head>
 <body>
@@ -26,12 +28,16 @@
   <label><input type="checkbox" id="anim" checked> animate</label>
   <label><input type="checkbox" id="box"> show 100×80 box</label>
   <label>phase <input type="range" id="phase" min="0" max="1" step="0.01" value="0"></label>
+  <span class="lvl">URL params: ?phase=0.25 &amp;size=240 &amp;only=40-47 &amp;box</span>
 </div>
 <div class="grid" id="grid"></div>
 <h2>Silhouettes (undiscovered)</h2>
 <div class="row" id="sil"></div>
-<h2>Small size (40px sprites, as on the racetrack)</h2>
+<h2>44px sprites on water (12-frame animation, as on the racetrack)</h2>
 <div class="row" id="small"></div>
+<h2>44px sprites on sand / grass tiles</h2>
+<div class="row sand" id="sand"></div>
+<div class="row grass" id="grass" style="margin-top:6px"></div>
 <h2>Sprite cache / icon URLs (60px)</h2>
 <div class="row" id="icons"></div>
 <script type="module">
@@ -40,14 +46,22 @@ import { FISH } from '../js/data/fish.js';
 
 const params = new URLSearchParams(location.search);
 const fixedPhase = params.has('phase') ? parseFloat(params.get('phase')) : null;
+const CW = parseInt(params.get('size') || '160', 10), CH = Math.round(CW * 0.8);
+document.documentElement.style.setProperty('--cw', CW + 'px');
+document.documentElement.style.setProperty('--ch', CH + 'px');
+let list = FISH;
+if (params.has('only')) {
+  const [a, b] = params.get('only').split('-').map(Number);
+  list = FISH.filter((f) => f.level >= a && f.level <= (b || a));
+}
 const dpr = window.devicePixelRatio || 1;
 const grid = document.getElementById('grid');
 const cards = [];
-for (const f of FISH) {
+for (const f of list) {
   const card = document.createElement('div');
   card.className = 'card';
   const cv = document.createElement('canvas');
-  cv.width = Math.round(160 * dpr); cv.height = Math.round(128 * dpr);
+  cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr);
   card.append(cv);
   card.insertAdjacentHTML('beforeend', `<div class="name">${f.name}</div><div class="lvl">Lv ${f.level} · ${f.rarity}</div>`);
   grid.append(card);
@@ -55,7 +69,7 @@ for (const f of FISH) {
 }
 
 const sil = document.getElementById('sil');
-for (const f of FISH) {
+for (const f of list) {
   const cv = document.createElement('canvas');
   cv.width = Math.round(80 * dpr); cv.height = Math.round(64 * dpr);
   cv.style.width = '80px'; cv.style.height = '64px';
@@ -67,21 +81,23 @@ for (const f of FISH) {
   sil.append(cell);
 }
 
-const small = document.getElementById('small');
 const smallCells = [];
-for (const f of FISH) {
-  const cv = document.createElement('canvas');
-  const px = Math.round(40 * dpr);
-  cv.width = px; cv.height = Math.round(px * 0.8);
-  cv.style.width = '40px'; cv.style.height = '32px';
-  const cell = document.createElement('div'); cell.className = 'cell';
-  cell.append(cv, Object.assign(document.createElement('div'), { textContent: f.level }));
-  small.append(cell);
-  smallCells.push({ f, cv, px });
+for (const id of ['small', 'sand', 'grass']) {
+  const row = document.getElementById(id);
+  for (const f of list) {
+    const cv = document.createElement('canvas');
+    const px = Math.round(44 * dpr);
+    cv.width = px; cv.height = Math.round(px * 0.8);
+    cv.style.width = '44px'; cv.style.height = Math.round(44 * 0.8) + 'px';
+    const cell = document.createElement('div'); cell.className = 'cell';
+    cell.append(cv, Object.assign(document.createElement('div'), { textContent: f.level }));
+    row.append(cell);
+    smallCells.push({ f, cv, px });
+  }
 }
 
 const icons = document.getElementById('icons');
-for (const f of FISH) {
+for (const f of list) {
   const img = new Image();
   img.src = fishIconURL(f.level, Math.round(60 * dpr));
   img.style.width = '60px';
