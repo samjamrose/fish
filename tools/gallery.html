@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fish Art Gallery</title>
+<style>
+  :root { --bg: #0d3550; --card: #15496b; --text: #eaf6ff; --muted: #9cc3dc; }
+  body { margin: 0; padding: 16px; background: linear-gradient(#0f4a6e, #0a2a40); color: var(--text); font: 13px/1.3 system-ui, sans-serif; min-height: 100vh; }
+  h1 { font-size: 18px; margin: 0 0 8px; }
+  h2 { font-size: 14px; margin: 18px 0 8px; color: var(--muted); }
+  .controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .card { background: var(--card); border-radius: 12px; padding: 6px; text-align: center; }
+  .card canvas { width: 160px; height: 128px; display: block; margin: 0 auto; }
+  .card.box canvas { outline: 1px dashed rgba(255,255,255,0.35); }
+  .name { font-weight: 600; }
+  .lvl { color: var(--muted); font-size: 11px; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .row .cell { background: var(--card); border-radius: 8px; padding: 4px; text-align: center; font-size: 10px; color: var(--muted); }
+</style>
+</head>
+<body>
+<h1>Fish Merge — species art</h1>
+<div class="controls">
+  <label><input type="checkbox" id="anim" checked> animate</label>
+  <label><input type="checkbox" id="box"> show 100×80 box</label>
+  <label>phase <input type="range" id="phase" min="0" max="1" step="0.01" value="0"></label>
+</div>
+<div class="grid" id="grid"></div>
+<h2>Silhouettes (undiscovered)</h2>
+<div class="row" id="sil"></div>
+<h2>Small size (40px sprites, as on the racetrack)</h2>
+<div class="row" id="small"></div>
+<h2>Sprite cache / icon URLs (60px)</h2>
+<div class="row" id="icons"></div>
+<script type="module">
+import { drawFish, getFishSprite, fishIconURL } from '../js/render/fishArt.js';
+import { FISH } from '../js/data/fish.js';
+
+const params = new URLSearchParams(location.search);
+const fixedPhase = params.has('phase') ? parseFloat(params.get('phase')) : null;
+const dpr = window.devicePixelRatio || 1;
+const grid = document.getElementById('grid');
+const cards = [];
+for (const f of FISH) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(160 * dpr); cv.height = Math.round(128 * dpr);
+  card.append(cv);
+  card.insertAdjacentHTML('beforeend', `<div class="name">${f.name}</div><div class="lvl">Lv ${f.level} · ${f.rarity}</div>`);
+  grid.append(card);
+  cards.push({ f, cv, ctx: cv.getContext('2d') });
+}
+
+const sil = document.getElementById('sil');
+for (const f of FISH) {
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(80 * dpr); cv.height = Math.round(64 * dpr);
+  cv.style.width = '80px'; cv.style.height = '64px';
+  const g = cv.getContext('2d');
+  g.setTransform(0.8 * dpr, 0, 0, 0.8 * dpr, cv.width / 2, cv.height / 2);
+  drawFish(g, f.level, 0, { silhouette: true });
+  const cell = document.createElement('div'); cell.className = 'cell';
+  cell.append(cv, Object.assign(document.createElement('div'), { textContent: f.level }));
+  sil.append(cell);
+}
+
+const small = document.getElementById('small');
+const smallCells = [];
+for (const f of FISH) {
+  const cv = document.createElement('canvas');
+  const px = Math.round(40 * dpr);
+  cv.width = px; cv.height = Math.round(px * 0.8);
+  cv.style.width = '40px'; cv.style.height = '32px';
+  const cell = document.createElement('div'); cell.className = 'cell';
+  cell.append(cv, Object.assign(document.createElement('div'), { textContent: f.level }));
+  small.append(cell);
+  smallCells.push({ f, cv, px });
+}
+
+const icons = document.getElementById('icons');
+for (const f of FISH) {
+  const img = new Image();
+  img.src = fishIconURL(f.level, Math.round(60 * dpr));
+  img.style.width = '60px';
+  icons.append(img);
+}
+
+const FRAMES = 12;
+function render(phase) {
+  for (const c of cards) {
+    const { ctx, cv } = c;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    const s = cv.width / 100;
+    ctx.setTransform(s, 0, 0, s, cv.width / 2, cv.height / 2);
+    drawFish(ctx, c.f.level, phase);
+  }
+  const frame = Math.floor(phase * FRAMES) % FRAMES;
+  for (const c of smallCells) {
+    const g = c.cv.getContext('2d');
+    g.clearRect(0, 0, c.cv.width, c.cv.height);
+    g.drawImage(getFishSprite(c.f.level, c.px, frame, FRAMES), 0, 0);
+  }
+}
+
+const anim = document.getElementById('anim');
+const slider = document.getElementById('phase');
+document.getElementById('box').addEventListener('change', (e) => {
+  for (const c of cards) c.cv.parentElement.classList.toggle('box', e.target.checked);
+});
+if (params.has('box')) { document.getElementById('box').checked = true; for (const c of cards) c.cv.parentElement.classList.add('box'); }
+if (fixedPhase !== null) { anim.checked = false; slider.value = fixedPhase; }
+const t0 = performance.now();
+function loop(now) {
+  const phase = anim.checked ? ((now - t0) / 1600) % 1 : parseFloat(slider.value) % 1;
+  render(phase);
+  requestAnimationFrame(loop);
+}
+render(fixedPhase ?? 0);
+window.__galleryReady = true;
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

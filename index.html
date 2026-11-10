@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1a8fd0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Fish Merge">
+  <meta name="description" content="Merge fish, watch them swim and go fishing for legendary catches.">
+  <title>Fish Merge</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app">
+    <header id="hud">
+      <button id="lvlBtn" class="lvl" aria-label="Player level">
+        <span class="lvl-star"><span id="plevel">1</span></span>
+        <span class="xpbar"><i id="xpfill"></i></span>
+      </button>
+      <div class="pill coins" id="coinPill">
+        <span class="pill-ico" data-icon="coin"></span>
+        <span class="pill-main"><b id="coins">0</b><small id="ips">+0/s</small></span>
+      </div>
+      <div class="pill pearls" id="pearlPill">
+        <span class="pill-ico" data-icon="pearl"></span>
+        <b id="pearls">0</b>
+      </div>
+      <button id="settingsBtn" class="icon-btn" aria-label="Settings"><span data-icon="gear"></span></button>
+    </header>
+    <div id="boostBar"></div>
+    <main id="stage">
+      <canvas id="game" aria-label="Fish pond with racetrack and merge board"></canvas>
+      <button id="fishBtn" class="fish-btn" aria-label="Fishing">
+        <span class="fb-ico" data-icon="rod"></span><span class="fb-label">CAST</span>
+      </button>
+      <div id="toast" role="status" aria-live="polite"></div>
+    </main>
+    <nav id="bar">
+      <button class="nav-btn" data-panel="upgrades"><span data-icon="up"></span><em>Upgrade</em><i class="dot" id="dotUpgrades"></i></button>
+      <button class="nav-btn" data-panel="collection"><span data-icon="book"></span><em>Fishdex</em><i class="dot" id="dotCollection"></i></button>
+      <button id="buyBtn" class="buy-btn" aria-label="Buy fish">
+        <img id="buyImg" alt="">
+        <span class="buy-text"><span id="buyLvl">Lv 1</span><b><span data-icon="coin"></span><span id="buyPrice">0</span></b></span>
+      </button>
+      <button class="nav-btn" data-panel="shop"><span data-icon="shop"></span><em>Shop</em><i class="dot" id="dotShop"></i></button>
+      <button class="nav-btn" data-panel="missions"><span data-icon="target"></span><em>Missions</em><i class="dot" id="dotMissions"></i></button>
+    </nav>
+  </div>
+
+  <div id="sheetWrap" class="sheet-wrap" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <section class="sheet" role="dialog" aria-modal="true">
+      <header class="sheet-head">
+        <h2 id="sheetTitle">Title</h2>
+        <button class="close-btn" data-close aria-label="Close"><span data-icon="close"></span></button>
+      </header>
+      <div id="sheetTabs" class="tabs"></div>
+      <div id="sheetBody" class="sheet-body"></div>
+    </section>
+  </div>
+
+  <div id="modalWrap" class="modal-wrap" hidden>
+    <div class="modal" role="dialog" aria-modal="true" id="modal"></div>
+  </div>
+
+  <div id="tutorial" class="tutorial" hidden>
+    <div class="tut-ring" id="tutRing"></div>
+    <div class="tut-hand" id="tutHand"><span data-icon="hand"></span></div>
+    <div class="tut-box" id="tutBox"><p id="tutText"></p><button id="tutSkip" class="link-btn">Skip tutorial</button></div>
+  </div>
+
+  <div id="rotate" class="rotate-hint">Turn your phone upright to play 🐟</div>
+  <noscript>Fish Merge needs JavaScript enabled.</noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
