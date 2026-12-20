@@ -6,6 +6,7 @@ import { UI } from './ui/ui.js';
 import { Tutorial } from './ui/tutorial.js';
 import { fmt } from './ui/format.js';
 import { offlineEarnings } from './systems/economy.js';
+import { CloudSave } from './systems/cloud.js';
 
 const game = new Game();
 const audio = new Audio();
@@ -59,10 +60,30 @@ if (game.isNew) {
 } else if (tutorial.active) setTimeout(() => tutorial.start(), 300);
 if (!tutorial.active) setTimeout(() => ui.dailyModal(), 400);
 
+// ----- account save (private to each player, follows them across devices) -----
+const cloud = new CloudSave(game, {
+  onStatus: (s) => { ui.cloudStatus = s; },
+  onRestore: (raw) => {
+    game.loadState(raw);
+    audio.setSfx(game.state.settings.sound);
+    audio.setMusic(game.state.settings.music);
+    if (tutorial.active) tutorial.start(); else document.getElementById('tutorial').hidden = true;
+    ui.toast('Your saved progress was restored');
+    if (game.offline) ui.offlineModal(game.offline);
+  },
+});
+let cloudTimer = null;
+const cloudSoon = () => { clearTimeout(cloudTimer); cloudTimer = setTimeout(() => cloud.push(), 3000); };
+for (const ev of ['merge', 'buy', 'upgrade', 'catch', 'swim', 'sell', 'reward', 'env', 'levelUp']) game.on(ev, cloudSoon);
+game.on('reset', () => cloud.push(true));
+ui.cloud = cloud;
+setTimeout(() => cloud.start(), 0);
+
 // ----- main loop -----
 let last = performance.now();
 let slowT = 0;
 let saveT = 0;
+let cloudTick = 0;
 function frame(now) {
   let dt = (now - last) / 1000;
   last = now;
@@ -74,13 +95,18 @@ function frame(now) {
   slowT += dt;
   if (slowT > 0.5) { slowT = 0; ui.slowUpdate(); tutorial.place(); }
   saveT += dt;
-  if (saveT > 5) { saveT = 0; game.save(); }
+  if (saveT > 5) { saveT = 0; game.save(); cloudTick += 5; if (cloudTick >= 30) { cloudTick = 0; cloud.push(); } }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
 // ----- saving & returning from background -----
-function onHide() { game.save(); audio.suspend(); }
+function onHide() {
+  game.save();
+  audio.suspend();
+  // coins keep growing, so always send the latest totals when leaving (at most every 5 s)
+  if (Date.now() - cloud.lastPush > 5000) cloud.push(true);
+}
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) onHide();
   else {
@@ -95,8 +121,8 @@ document.addEventListener('visibilitychange', () => {
     if (!tutorial.active) ui.dailyModal();
   }
 });
-window.addEventListener('pagehide', () => game.save());
+window.addEventListener('pagehide', () => { game.save(); if (Date.now() - cloud.lastPush > 5000) cloud.push(true); });
 window.addEventListener('beforeunload', () => game.save());
 
 // Debug/testing hook (used by automated browser tests).
-window.__fish = { game, scene, ui, audio, tutorial };
+window.__fish = { game, scene, ui, audio, tutorial, cloud };

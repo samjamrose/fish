@@ -3,7 +3,7 @@
 import { MAX_LEVEL, fishByLevel, RARITIES } from '../data/fish.js';
 import { UPGRADE_MAP } from '../data/upgrades.js';
 import { ENV_MAP } from '../data/environments.js';
-import { createState } from './state.js';
+import { createState, normalizeState } from './state.js';
 import {
   computeMods, incomePerSecond, fishPrice, maxBuyLevel, recommendedBuyLevel, upgradeInfo,
   spawnLevel, fishIncome, offlineEarnings, swimmers, BAITS,
@@ -347,6 +347,19 @@ export class Game {
   }
 
   save() { return this.saves.save(this.state, this.now()); }
+
+  /** Replace the whole game with another saved state (e.g. a newer copy from the account save). */
+  loadState(raw) {
+    this.state = normalizeState(raw, this.now());
+    this.fishing.reset();
+    this.holding = false;
+    this.refresh();
+    ensureMissions(this.state, this.now());
+    this.offline = this.computeOffline();
+    this.state.lastTick = this.now();
+    this.saves.save(this.state, this.state.lastSave);
+    this.emit('loaded');
+  }
 
   reset() {
     this.saves.clear();

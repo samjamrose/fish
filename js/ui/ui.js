@@ -701,7 +701,7 @@ export class UI {
       ${row('sound', 'sound', 'Sound effects')}${row('music', 'music', 'Music')}${row('vibrate', 'vibrate', 'Vibration')}</div>
       <div class="btns"><button class="btn blue" data-act="tutorial">Replay tutorial</button><button class="btn" data-act="save">Save now</button></div>
       <div class="btns"><button class="btn danger" data-act="reset">Reset progress</button></div>
-      <p style="font-size:12px;margin-top:10px">Progress saves automatically on this device.</p>
+      <p style="font-size:12px;margin-top:10px">${this.cloudStatus === 'on' ? 'Progress saves automatically to your Claude account and this device.' : this.cloudStatus === 'connecting' ? 'Connecting your account save… progress is saved on this device.' : 'Progress saves automatically on this device.'}</p>
       <div class="btns"><button class="btn big" data-act="ok">Done</button></div></div>`, {
       toggle: (b) => {
         const k = b.dataset.k;
@@ -712,7 +712,7 @@ export class UI {
         this.game.save();
         return true;
       },
-      save: () => { this.game.save(); this.toast('Game saved!'); return true; },
+      save: () => { this.game.save(); if (this.cloud) this.cloud.push(true); this.toast('Game saved!'); return true; },
       tutorial: () => { if (this.tutorial) this.tutorial.start(true); },
       reset: () => {
         this.queueModal(() => this.showModal(`<div class="stack"><h3>Reset everything?</h3><p>All fish, coins, upgrades and progress will be erased. This cannot be undone.</p>
