@@ -289,3 +289,16 @@ test('free fish spawner delivers fish over time', () => {
   for (let i = 0; i < 46; i++) game.tick(1);
   assert.equal(game.state.board.filter(Boolean).length, 1);
 });
+
+test('a save from the current version loads back unchanged (updates must not lose progress)', () => {
+  const { game } = makeGame({ fresh: true });
+  const s = game.state;
+  s.coins = 123456; s.pearls = 42; s.highest = 23; s.discovered = [1, 2, 3, 23];
+  s.board[0] = { id: 7, level: 23, swim: true }; s.board[5] = { id: 9, level: 4 };
+  s.upgrades = { nutrients: 4, aq_slots: 2, rod_auto: 1 }; s.bucket = [3];
+  s.stats.merges = 99; s.tutorial = -1; s.env = 'lagoon';
+  const loaded = normalizeState(JSON.parse(JSON.stringify(s)), Date.now());
+  for (const k of ['coins', 'pearls', 'highest', 'discovered', 'board', 'upgrades', 'bucket', 'stats', 'tutorial', 'env', 'daily', 'achievements', 'settings']) {
+    assert.deepEqual(loaded[k], s[k], k);
+  }
+});

@@ -210,9 +210,9 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .sheet-head h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: 0.2px; }
 .close-btn { width: 36px; height: 36px; padding: 9px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--line); }
 .close-btn:active { transform: scale(0.94); }
-.tabs { display: flex; gap: 6px; padding: 6px 12px 10px; overflow-x: auto; scrollbar-width: none; flex: 0 0 auto; }
-.tabs::-webkit-scrollbar { display: none; }
-.tab { flex: 0 0 auto; display: flex; align-items: center; gap: 5px; padding: 6px 12px 6px 8px; border-radius: 10px; font-weight: 500; font-size: 13.5px; color: var(--muted); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); }
+/* tabs wrap into rows so every tab is visible on narrow phones (no hidden sideways scroll) */
+.tabs { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 6px; padding: 6px 12px 10px; flex: 0 0 auto; }
+.tab { min-width: 0; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 7px 8px; white-space: nowrap; border-radius: 10px; font-weight: 500; font-size: 13.5px; color: var(--muted); background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); }
 .tab span[data-icon] { width: 18px; height: 18px; }
 .tab.on { background: rgba(63, 169, 201, 0.22); color: #fff; border-color: rgba(63, 169, 201, 0.7); }
 .sheet-body { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 12px 18px; touch-action: pan-y; overscroll-behavior: contain; flex: 1 1 auto; }
