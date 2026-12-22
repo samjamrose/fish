@@ -121,3 +121,11 @@ test('treasure catches pay coins or pearls', () => {
   assert.ok(game.state.coins > c);
   assert.equal(game.state.pearls, p + 3);
 });
+
+test('your own top level is a rare catch at every level', () => {
+  for (let H = 2; H <= 55; H++) {
+    const s = createState(0); s.highest = H;
+    const top = catchTable(s, computeMods(s, 0)).find((r) => r.level === H);
+    assert.ok(top.p < 0.06, `H${H}: top-level chance ${(top.p * 100).toFixed(1)}%`);
+  }
+});

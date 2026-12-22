@@ -5,12 +5,13 @@ import { BAITS } from './economy.js';
 // level, the better the fish you catch. The usual catch sits a few levels below your
 // level; rod upgrades, bait and luck move it closer to the top.
 const SPAN = 16;
+const TOP_FACTOR = 0.15;
 
 export function catchWindow(state, mods) {
   const H = Math.max(1, state.highest);
   const lo = Math.max(1, H - SPAN);
   // levels below H of a typical catch: grows slowly with level so late levels take longer
-  const mode = Math.max(0, 1 + Math.floor(H / 4) - mods.qualityBonus);
+  const mode = Math.max(Math.min(2, H - 1), 1 + Math.floor(H / 4) - mods.qualityBonus);
   return { lo, hi: H, H, mode };
 }
 
@@ -34,7 +35,10 @@ const range = (a, b) => { const out = []; for (let i = a; i <= b; i++) out.push(
 
 function normalLevels(state, mods) {
   const { lo, hi, mode } = catchWindow(state, mods);
-  return { levels: range(lo, hi), w: (l) => Math.pow(0.35, Math.abs(hi - l - mode)) };
+  // Your own top level is a special catch: much rarer than its neighbours, so you
+  // mostly reel in lower fish and the top one stays exciting (especially at low levels,
+  // where only a few species are possible).
+  return { levels: range(lo, hi), w: (l) => Math.pow(0.35, Math.abs(hi - l - mode)) * (l === hi && hi > 1 ? TOP_FACTOR : 1) };
 }
 
 // "Rare" bites are near the top: one or two levels below yours.
